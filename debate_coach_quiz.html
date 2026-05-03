@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debate Coach - Feedback Loop Quiz</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .question-container {
+            margin-bottom: 30px;
+        }
+
+        .question-number {
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f9f9f9;
+        }
+
+        .option:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .option input[type="radio"] {
+            cursor: pointer;
+            margin-right: 15px;
+            width: 20px;
+            height: 20px;
+        }
+
+        .option label {
+            cursor: pointer;
+            flex: 1;
+            font-size: 1.05em;
+            color: #333;
+        }
+
+        .option.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .option.correct {
+            border-color: #4caf50;
+            background: #f1f8f4;
+        }
+
+        .option.incorrect {
+            border-color: #f44336;
+            background: #fef1f0;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            justify-content: space-between;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+        }
+
+        .btn-next:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-next:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-prev {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-prev:hover {
+            background: #d0d0d0;
+        }
+
+        .results {
+            text-align: center;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 30px auto;
+            color: white;
+            font-size: 3em;
+            font-weight: bold;
+        }
+
+        .results h2 {
+            font-size: 2em;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .results p {
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .btn-restart {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 40px;
+            margin-top: 20px;
+        }
+
+        .btn-restart:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .feedback {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.95em;
+            display: none;
+        }
+
+        .feedback.show {
+            display: block;
+        }
+
+        .feedback.correct {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border-left: 4px solid #4caf50;
+        }
+
+        .feedback.incorrect {
+            background: #ffebee;
+            color: #c62828;
+            border-left: 4px solid #f44336;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎤 Debate Coach</h1>
+            <p>Feedback Loop Quiz</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill"></div>
+        </div>
+
+        <div class="question-container" id="questionContainer"></div>
+
+        <div class="results" id="results">
+            <h2>Quiz Complete!</h2>
+            <div class="score-circle" id="scoreCircle">0%</div>
+            <p id="resultMessage"></p>
+            <button class="btn-restart" onclick="restartQuiz()">Take Quiz Again</button>
+        </div>
+
+        <div class="buttons" id="buttons">
+            <button class="btn-prev hidden" id="prevBtn" onclick="previousQuestion()">← Previous</button>
+            <button class="btn-next" id="nextBtn" onclick="nextQuestion()">Next →</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // FIREBASE CONFIGURATION
+        // ============================================
+        // Get your config from: Firebase Console → Project Settings → Your Apps
+        // Copy the config object and paste it below
+        // Remove this comment block once configured
+        
+        // Uncomment and fill in your config:
+        /*
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "your-project.firebaseapp.com",
+            databaseURL: "https://your-project-default-rtdb.firebaseio.com",
+            projectId: "your-project",
+            storageBucket: "your-project.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:123456789:web:abc123def456"
+        };
+        */
+        
+        // ============================================
+        
+        const quizData = [
+            {
+                question: "What is the primary goal of constructive feedback in debate?",
+                options: [
+                    "To criticize your opponent harshly",
+                    "To help the debater improve their argumentation and delivery",
+                    "To show superiority over other debaters",
+                    "To confuse judges about the debate"
+                ],
+                correct: 1,
+                explanation: "Constructive feedback aims to identify areas for improvement and help debaters strengthen their arguments and presentation skills."
+            },
+            {
+                question: "Which feedback technique is MOST effective for helping a debater improve?",
+                options: [
+                    "Generic praise without specific examples",
+                    "Specific, evidence-based observations with actionable suggestions",
+                    "Comparing the debater negatively to others",
+                    "Focusing only on what went wrong"
+                ],
+                correct: 1,
+                explanation: "Specific, actionable feedback helps debaters understand exactly what to work on and how to improve their performance."
+            },
+            {
+                question: "What does a 'feedback loop' mean in debate coaching?",
+                options: [
+                    "A circular argument in a debate",
+                    "A continuous process of practice, feedback, and improvement",
+                    "Repeating the same feedback multiple times",
+                    "Looping audio recordings of debates"
+                ],
+                correct: 1,
+                explanation: "A feedback loop is a cycle where debaters practice, receive feedback, adjust their approach, and practice again—creating continuous improvement."
+            },
+            {
+                question: "When should feedback be delivered to maximize its impact?",
+                options: [
+                    "As far in the future as possible",
+                    "Only once a month",
+                    "As soon as possible after the debate, while it's fresh",
+                    "Only in written form, never verbally"
+                ],
+                correct: 2,
+                explanation: "Timely feedback is most effective because the debater can still remember their performance and process the information while it's relevant."
+            },
+            {
+                question: "Which of the following is an example of NON-CONSTRUCTIVE feedback?",
+                options: [
+                    "You need to speak more clearly in the constructive speeches",
+                    "Your case structure was disorganized",
+                    "You're just not good at debate",
+                    "Consider adding more evidence to support your claims"
+                ],
+                correct: 2,
+                explanation: "Non-constructive feedback is vague, personal, and doesn't offer specific areas for improvement. Constructive feedback should be specific and actionable."
+            },
+            {
+                question: "How should a coach balance positive and negative feedback?",
+                options: [
+                    "Deliver only negative feedback so debaters know what's wrong",
+                    "Deliver only positive feedback to boost confidence",
+                    "Use a mix: acknowledge strengths, identify areas to improve, and suggest strategies",
+                    "Avoid giving any feedback at all"
+                ],
+                correct: 2,
+                explanation: "The most effective feedback acknowledges what the debater did well, identifies areas for improvement, and provides concrete suggestions for growth."
+            },
+            {
+                question: "What is the purpose of video review in debate coaching feedback?",
+                options: [
+                    "To embarrass the debater",
+                    "To allow debaters to see themselves and self-identify improvement areas",
+                    "To replace written feedback",
+                    "To punish poor performance"
+                ],
+                correct: 1,
+                explanation: "Video review enables debaters to observe their own performance objectively, recognize their strengths and weaknesses, and develop better self-awareness."
+            },
+            {
+                question: "How can debaters best use feedback to improve their next debate?",
+                options: [
+                    "Ignore it and focus on different strategies",
+                    "Listen to it but don't change anything",
+                    "Integrate specific feedback into practice routines and adjust their approach",
+                    "Only use positive feedback and discard negative feedback"
+                ],
+                correct: 2,
+                explanation: "Debaters should actively incorporate feedback into their preparation by practicing the suggested changes and monitoring their progress."
+            },
+            {
+                question: "What is a key element of a productive feedback session?",
+                options: [
+                    "The coach should do all the talking",
+                    "Two-way conversation where the debater can ask questions and discuss",
+                    "Feedback should only be written, not discussed",
+                    "Feedback should focus solely on statistics"
+                ],
+                correct: 1,
+                explanation: "Productive feedback sessions include dialogue where debaters can ask questions, clarify points, and collaborate with the coach on improvement strategies."
+            },
+            {
+                question: "Which statement best describes the 'growth mindset' in debate feedback?",
+                options: [
+                    "Debaters are either naturally talented or they're not",
+                    "Skills are fixed and cannot be improved through practice",
+                    "Debaters can develop and improve skills through effort, practice, and feedback",
+                    "Feedback is unnecessary because ability is unchangeable"
+                ],
+                correct: 2,
+                explanation: "A growth mindset recognizes that debaters can continuously improve through deliberate practice and constructive feedback, not that talent is innate."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answers = new Array(quizData.length).fill(null);
+
+        function loadQuestion() {
+            const question = quizData[currentQuestion];
+            const container = document.getElementById('questionContainer');
+
+            let html = `
+                <div class="question-number">Question ${currentQuestion + 1} of ${quizData.length}</div>
+                <div class="question-text">${question.question}</div>
+                <div class="options">
+            `;
+
+            question.options.forEach((option, index) => {
+                const isSelected = answers[currentQuestion] === index;
+                html += `
+                    <div class="option ${isSelected ? 'selected' : ''}" onclick="selectOption(${index})">
+                        <input type="radio" id="option${index}" name="option" value="${index}" ${isSelected ? 'checked' : ''}>
+                        <label for="option${index}">${option}</label>
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+            container.innerHTML = html;
+
+            updateProgress();
+            updateButtons();
+        }
+
+        function selectOption(index) {
+            answers[currentQuestion] = index;
+            loadQuestion();
+        }
+
+        function nextQuestion() {
+            if (answers[currentQuestion] === null) {
+                alert('Please select an answer');
+                return;
+            }
+
+            if (currentQuestion < quizData.length - 1) {
+                currentQuestion++;
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function previousQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                loadQuestion();
+            }
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / quizData.length) * 100;
+            document.querySelector('.progress-fill').style.width = progress + '%';
+        }
+
+        function updateButtons() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+
+            prevBtn.classList.toggle('hidden', currentQuestion === 0);
+            nextBtn.textContent = currentQuestion === quizData.length - 1 ? 'Finish' : 'Next →';
+        }
+
+        function showResults() {
+            const results = document.getElementById('results');
+            const buttons = document.getElementById('buttons');
+            const questionContainer = document.getElementById('questionContainer');
+
+            score = 0;
+            for (let i = 0; i < quizData.length; i++) {
+                if (answers[i] === quizData[i].correct) {
+                    score++;
+                }
+            }
+
+            const percentage = Math.round((score / quizData.length) * 100);
+            document.getElementById('scoreCircle').textContent = percentage + '%';
+
+            let message = '';
+            if (percentage === 100) {
+                message = '🏆 Perfect Score! You mastered feedback principles!';
+            } else if (percentage >= 80) {
+                message = '⭐ Excellent work! You have a strong grasp of debate feedback.';
+            } else if (percentage >= 60) {
+                message = '✅ Good job! Keep practicing to solidify your knowledge.';
+            } else {
+                message = '📚 Keep learning! Review the concepts and try again.';
+            }
+
+            document.getElementById('resultMessage').textContent = message;
+            document.getElementById('resultMessage').textContent += `\n\nYou got ${score} out of ${quizData.length} questions correct.`;
+
+            results.classList.add('show');
+            questionContainer.classList.add('hidden');
+            buttons.classList.add('hidden');
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            answers = new Array(quizData.length).fill(null);
+            document.getElementById('results').classList.remove('show');
+            document.getElementById('questionContainer').classList.remove('hidden');
+            document.getElementById('buttons').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        // Initialize Firebase
+        let db;
+        let studentName = '';
+
+        async function initializeFirebase() {
+            // Configuration will be set by user - see setup instructions
+            if (typeof firebaseConfig !== 'undefined') {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+            }
+        }
+
+        async function saveResults(finalScore, percentage) {
+            if (!db) {
+                console.log('Firebase not configured. Results not saved.');
+                return;
+            }
+
+            const timestamp = new Date().toISOString();
+            const resultsRef = db.ref('quiz_results/' + Date.now());
+            
+            try {
+                await resultsRef.set({
+                    name: studentName || 'Anonymous',
+                    score: finalScore,
+                    percentage: percentage,
+                    total_questions: quizData.length,
+                    timestamp: timestamp,
+                    answers: answers
+                });
+                console.log('Results saved successfully');
+            } catch (error) {
+                console.error('Error saving results:', error);
+            }
+        }
+
+        // Modified showResults to save to Firebase
+        function showResults() {
+            const results = document.getElementById('results');
+            const buttons = document.getElementById('buttons');
+            const questionContainer = document.getElementById('questionContainer');
+
+            score = 0;
+            for (let i = 0; i < quizData.length; i++) {
+                if (answers[i] === quizData[i].correct) {
+                    score++;
+                }
+            }
+
+            const percentage = Math.round((score / quizData.length) * 100);
+            document.getElementById('scoreCircle').textContent = percentage + '%';
+
+            let message = '';
+            if (percentage === 100) {
+                message = '🏆 Perfect Score! You mastered feedback principles!';
+            } else if (percentage >= 80) {
+                message = '⭐ Excellent work! You have a strong grasp of debate feedback.';
+            } else if (percentage >= 60) {
+                message = '✅ Good job! Keep practicing to solidify your knowledge.';
+            } else {
+                message = '📚 Keep learning! Review the concepts and try again.';
+            }
+
+            document.getElementById('resultMessage').textContent = message;
+            document.getElementById('resultMessage').textContent += `\n\nYou got ${score} out of ${quizData.length} questions correct.`;
+
+            // Save results to Firebase
+            saveResults(score, percentage);
+
+            results.classList.add('show');
+            questionContainer.classList.add('hidden');
+            buttons.classList.add('hidden');
+        }
+
+        // Prompt for student name at start
+        function promptStudentName() {
+            const name = prompt('What is your name? (This will be recorded with your score)', '');
+            if (name) {
+                studentName = name;
+            }
+        }
+
+        // Initialize
+        window.addEventListener('load', () => {
+            initializeFirebase();
+            promptStudentName();
+            loadQuestion();
+        });
+    </script>
+</body>
+</html>
