@@ -3,617 +3,1035 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Debate Coach - Feedback Loop Quiz</title>
-    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js"></script>
+    <title>Debate Coach - Quiz Tool</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --accent: #f59e0b;
+            --accent-dark: #d97706;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
         }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
             min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
         }
-
-        .container {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            max-width: 800px;
-            width: 100%;
-            padding: 40px;
-        }
-
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
         .header {
-            text-align: center;
+            background: linear-gradient(135deg, var(--primary) 0%, #0f172a 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 16px;
             margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(30, 58, 138, 0.2);
         }
-
-        .header h1 {
-            color: #333;
-            margin-bottom: 10px;
-            font-size: 2.5em;
+        .header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+        .header p { opacity: 0.9; font-size: 1.05rem; }
+        .badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(255,255,255,0.15);
+            padding: 6px 14px; border-radius: 20px;
+            font-size: 0.85rem; font-weight: 600; margin-top: 12px;
         }
-
-        .header p {
-            color: #666;
-            font-size: 1.1em;
+        .nav-tabs {
+            display: none; gap: 8px; margin-bottom: 30px;
+            background: var(--card); padding: 8px; border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
         }
-
-        .progress-bar {
-            width: 100%;
-            height: 8px;
-            background: #e0e0e0;
-            border-radius: 10px;
-            margin-bottom: 30px;
-            overflow: hidden;
+        .nav-tab {
+            flex: 1; padding: 12px 20px; border: none; background: transparent;
+            color: var(--text-light); font-weight: 600; font-size: 0.95rem;
+            border-radius: 8px; cursor: pointer; transition: all 0.2s;
+            font-family: inherit;
         }
-
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-            transition: width 0.3s ease;
-            width: 0%;
+        .nav-tab:hover { background: var(--bg); color: var(--text); }
+        .nav-tab.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25); }
+        .card {
+            background: var(--card); border-radius: 16px; padding: 30px;
+            margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
         }
-
-        .question-container {
-            margin-bottom: 30px;
+        .login-card { text-align: center; max-width: 500px; margin: 40px auto; }
+        .login-card h2 { font-size: 1.8rem; margin-bottom: 10px; color: var(--primary); }
+        .login-card p { color: var(--text-light); margin-bottom: 30px; }
+        .input-group { margin-bottom: 20px; text-align: left; }
+        .input-group label { display: block; font-weight: 600; margin-bottom: 8px; color: var(--text); font-size: 0.95rem; }
+        .input-group input, .input-group select {
+            width: 100%; padding: 14px 18px; border: 2px solid var(--border);
+            border-radius: 10px; font-size: 1rem; font-family: inherit;
+            transition: border-color 0.2s, box-shadow 0.2s;
         }
-
+        .input-group input:focus, .input-group select:focus {
+            outline: none; border-color: var(--primary-light);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 14px 28px; border: none; border-radius: 10px;
+            font-size: 1rem; font-weight: 600; font-family: inherit;
+            cursor: pointer; transition: all 0.2s; text-decoration: none;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white; box-shadow: 0 4px 15px rgba(30, 58, 138, 0.3);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(30, 58, 138, 0.4); }
+        .btn-secondary { background: var(--bg); color: var(--text); border: 2px solid var(--border); }
+        .btn-secondary:hover { background: var(--border); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-sm { padding: 8px 16px; font-size: 0.9rem; }
+        .quiz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin-top: 20px; }
+        .quiz-card {
+            background: var(--card); border-radius: 16px; padding: 24px;
+            border: 2px solid var(--border); cursor: pointer;
+            transition: all 0.3s; position: relative; overflow: hidden;
+        }
+        .quiz-card::before {
+            content: ''; position: absolute; top: 0; left: 0;
+            width: 100%; height: 4px;
+            background: linear-gradient(90deg, var(--primary-light), var(--accent));
+            transform: scaleX(0); transition: transform 0.3s;
+        }
+        .quiz-card:hover::before { transform: scaleX(1); }
+        .quiz-card:hover { border-color: var(--primary-light); transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,0.1); }
+        .quiz-card.completed { border-color: var(--success); background: linear-gradient(to bottom right, #ffffff, #f0fdf4); }
+        .quiz-card.completed::before { background: var(--success); transform: scaleX(1); }
+        .quiz-icon {
+            width: 50px; height: 50px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; margin-bottom: 16px;
+        }
+        .quiz-icon.blue { background: #eff6ff; }
+        .quiz-icon.purple { background: #f3e8ff; }
+        .quiz-icon.orange { background: #fff7ed; }
+        .quiz-icon.green { background: #f0fdf4; }
+        .quiz-icon.red { background: #fef2f2; }
+        .quiz-card h3 { font-size: 1.15rem; margin-bottom: 8px; color: var(--text); }
+        .quiz-card p { font-size: 0.9rem; color: var(--text-light); margin-bottom: 16px; line-height: 1.5; }
+        .quiz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: var(--text-light); }
+        .quiz-score { font-weight: 700; color: var(--success); font-size: 1.1rem; }
+        .quiz-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid var(--border);
+            flex-wrap: wrap; gap: 12px;
+        }
+        .quiz-progress { display: flex; align-items: center; gap: 12px; }
+        .progress-bar { width: 200px; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary-light), var(--accent)); border-radius: 4px; transition: width 0.3s; }
+        .question-card { background: var(--card); border-radius: 16px; padding: 30px; margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
         .question-number {
-            color: #667eea;
-            font-weight: 600;
-            margin-bottom: 10px;
+            display: inline-block; background: var(--primary); color: white;
+            padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; margin-bottom: 16px;
         }
-
-        .question-text {
-            font-size: 1.2em;
-            color: #333;
-            margin-bottom: 20px;
-            font-weight: 500;
-        }
-
-        .options {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
+        .question-text { font-size: 1.2rem; font-weight: 600; margin-bottom: 24px; line-height: 1.5; }
+        .options-list { display: flex; flex-direction: column; gap: 12px; }
         .option {
-            display: flex;
-            align-items: center;
-            padding: 15px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            background: #f9f9f9;
+            display: flex; align-items: center; gap: 16px;
+            padding: 16px 20px; border: 2px solid var(--border);
+            border-radius: 12px; cursor: pointer; transition: all 0.2s; background: var(--card);
         }
-
-        .option:hover {
-            border-color: #667eea;
-            background: #f0f4ff;
+        .option:hover { border-color: var(--primary-light); background: #f8fafc; }
+        .option.selected { border-color: var(--primary-light); background: #eff6ff; }
+        .option.correct { border-color: var(--success); background: #f0fdf4; }
+        .option.incorrect { border-color: var(--danger); background: #fef2f2; }
+        .option-letter {
+            width: 36px; height: 36px; border-radius: 50%; background: var(--bg);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; color: var(--text-light); flex-shrink: 0; transition: all 0.2s;
         }
-
-        .option input[type="radio"] {
-            cursor: pointer;
-            margin-right: 15px;
-            width: 20px;
-            height: 20px;
+        .option.selected .option-letter { background: var(--primary-light); color: white; }
+        .option.correct .option-letter { background: var(--success); color: white; }
+        .option.incorrect .option-letter { background: var(--danger); color: white; }
+        .option-text { font-size: 1rem; line-height: 1.5; }
+        .explanation {
+            margin-top: 20px; padding: 20px; background: #f8fafc;
+            border-radius: 12px; border-left: 4px solid var(--primary-light); display: none;
         }
-
-        .option label {
-            cursor: pointer;
-            flex: 1;
-            font-size: 1.05em;
-            color: #333;
-        }
-
-        .option.selected {
-            border-color: #667eea;
-            background: #f0f4ff;
-        }
-
-        .option.correct {
-            border-color: #4caf50;
-            background: #f1f8f4;
-        }
-
-        .option.incorrect {
-            border-color: #f44336;
-            background: #fef1f0;
-        }
-
-        .buttons {
-            display: flex;
-            gap: 15px;
-            margin-top: 30px;
-            justify-content: space-between;
-        }
-
-        button {
-            padding: 12px 30px;
-            font-size: 1em;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            font-weight: 600;
-        }
-
-        .btn-next {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            flex: 1;
-        }
-
-        .btn-next:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
-        }
-
-        .btn-next:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .btn-prev {
-            background: #e0e0e0;
-            color: #333;
-        }
-
-        .btn-prev:hover {
-            background: #d0d0d0;
-        }
-
-        .results {
-            text-align: center;
-            display: none;
-        }
-
-        .results.show {
-            display: block;
-        }
-
+        .explanation.show { display: block; animation: slideDown 0.3s ease; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .explanation h4 { color: var(--primary); margin-bottom: 8px; font-size: 1rem; }
+        .explanation p { color: var(--text-light); font-size: 0.95rem; line-height: 1.6; }
+        .results-card { text-align: center; max-width: 600px; margin: 0 auto; }
         .score-circle {
-            width: 150px;
-            height: 150px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 30px auto;
-            color: white;
-            font-size: 3em;
-            font-weight: bold;
+            width: 180px; height: 180px; border-radius: 50%;
+            background: conic-gradient(var(--success) calc(var(--score) * 3.6deg), var(--border) 0deg);
+            display: flex; align-items: center; justify-content: center;
+            margin: 30px auto; position: relative;
         }
-
-        .results h2 {
-            font-size: 2em;
-            color: #333;
-            margin-bottom: 15px;
+        .score-circle::before { content: ''; width: 150px; height: 150px; background: white; border-radius: 50%; position: absolute; }
+        .score-text { position: relative; z-index: 1; font-size: 2.5rem; font-weight: 800; color: var(--text); }
+        .score-label { font-size: 1rem; color: var(--text-light); margin-top: 4px; }
+        .feedback-message { font-size: 1.3rem; font-weight: 700; margin: 20px 0; padding: 16px; border-radius: 12px; }
+        .feedback-excellent { background: #f0fdf4; color: #047857; }
+        .feedback-good { background: #fffbeb; color: #b45309; }
+        .feedback-needs-work { background: #fef2f2; color: #b91c1c; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 30px; }
+        .stat-card { background: var(--card); padding: 24px; border-radius: 12px; border: 1px solid var(--border); text-align: center; }
+        .stat-value { font-size: 2rem; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
+        .stat-label { font-size: 0.9rem; color: var(--text-light); }
+        .student-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px 20px; background: var(--card); border-radius: 12px;
+            margin-bottom: 10px; border: 1px solid var(--border); transition: all 0.2s; cursor: pointer;
         }
-
-        .results p {
-            font-size: 1.1em;
-            color: #666;
-            margin-bottom: 30px;
+        .student-item:hover { border-color: var(--primary-light); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .student-info h4 { font-size: 1.1rem; margin-bottom: 4px; }
+        .student-info span { font-size: 0.85rem; color: var(--text-light); }
+        .student-score { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+        .student-detail { display: none; padding: 16px 20px; background: var(--bg); border-radius: 0 0 12px 12px; margin-top: -10px; margin-bottom: 10px; border: 1px solid var(--border); border-top: none; }
+        .student-detail.show { display: block; }
+        .detail-quiz { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+        .detail-quiz:last-child { border-bottom: none; }
+        .hidden { display: none !important; }
+        .text-center { text-align: center; }
+        .mb-4 { margin-bottom: 24px; }
+        .mt-4 { margin-top: 24px; }
+        .flex { display: flex; gap: 12px; }
+        .justify-center { justify-content: center; }
+        .coach-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: var(--accent); color: white;
+            padding: 6px 14px; border-radius: 20px;
+            font-size: 0.85rem; font-weight: 700; margin-left: 12px;
         }
-
-        .btn-restart {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 12px 40px;
-            margin-top: 20px;
+        .welcome-banner {
+            background: linear-gradient(135deg, #dbeafe 0%, #fef3c7 100%);
+            padding: 20px; border-radius: 12px; margin-bottom: 24px; border: 1px solid #bfdbfe;
         }
-
-        .btn-restart:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        .welcome-banner h3 { color: var(--primary); margin-bottom: 8px; }
+        .welcome-banner p { color: var(--text-light); font-size: 0.95rem; }
+        .tip-box {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            padding: 16px;
+            margin: 16px 0;
         }
-
-        .hidden {
-            display: none !important;
+        .tip-box strong { color: var(--primary); }
+        @media (max-width: 640px) {
+            .header h1 { font-size: 1.5rem; }
+            .quiz-grid { grid-template-columns: 1fr; }
+            .nav-tabs { flex-wrap: wrap; }
+            .nav-tab { flex: 1 1 40%; }
         }
-
-        .feedback {
-            margin-top: 15px;
-            padding: 12px;
-            border-radius: 6px;
-            font-size: 0.95em;
-            display: none;
-        }
-
-        .feedback.show {
-            display: block;
-        }
-
-        .feedback.correct {
-            background: #e8f5e9;
-            color: #2e7d32;
-            border-left: 4px solid #4caf50;
-        }
-
-        .feedback.incorrect {
-            background: #ffebee;
-            color: #c62828;
-            border-left: 4px solid #f44336;
-        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-in { animation: fadeIn 0.4s ease forwards; }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h1>🎤 Debate Coach</h1>
-            <p>Feedback Loop Quiz</p>
+            <h1>&#127919; Debate Coach</h1>
+            <p>Learn debate. Test yourself. See your progress.</p>
+            <div class="badge"><span>&#128100;</span><span id="currentUser">Not logged in</span></div>
         </div>
 
-        <div class="progress-bar">
-            <div class="progress-fill"></div>
+        <div class="nav-tabs" id="mainNav">
+            <button class="nav-tab active" onclick="app.showSection('quizzes', this)">&#128218; Quizzes</button>
+            <button class="nav-tab" onclick="app.showSection('progress', this)">&#128202; My Progress</button>
+            <button class="nav-tab" onclick="app.showSection('coach', this)">&#128104;&#8205;&#127979; Coach View</button>
         </div>
 
-        <div class="question-container" id="questionContainer"></div>
-
-        <div class="results" id="results">
-            <h2>Quiz Complete!</h2>
-            <div class="score-circle" id="scoreCircle">0%</div>
-            <p id="resultMessage"></p>
-            <button class="btn-restart" onclick="restartQuiz()">Take Quiz Again</button>
+        <div id="loginSection" class="card login-card animate-in">
+            <div class="quiz-icon blue" style="margin: 0 auto 20px; width: 60px; height: 60px; font-size: 2rem;">&#127891;</div>
+            <h2>Welcome!</h2>
+            <p>Type your name to start. Your scores will be saved.</p>
+            <div class="input-group">
+                <label for="studentName">Your Name</label>
+                <input type="text" id="studentName" placeholder="e.g. Thabo Mokoena" maxlength="50">
+            </div>
+            <div class="input-group">
+                <label for="studentGrade">Your Grade</label>
+                <select id="studentGrade">
+                    <option value="">Pick your grade</option>
+                    <option value="8">Grade 8</option>
+                    <option value="9">Grade 9</option>
+                    <option value="10">Grade 10</option>
+                    <option value="11">Grade 11</option>
+                    <option value="12">Grade 12</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="app.login()" style="width: 100%;"><span>&#128640;</span> Start</button>
         </div>
 
-        <div class="buttons" id="buttons">
-            <button class="btn-prev hidden" id="prevBtn" onclick="previousQuestion()">← Previous</button>
-            <button class="btn-next" id="nextBtn" onclick="nextQuestion()">Next →</button>
+        <div id="mainContent" class="hidden">
+            <div id="quizzesSection" class="animate-in">
+                <div class="welcome-banner">
+                    <h3>Ready to learn?</h3>
+                    <p>Pick a quiz below. Each quiz has 5 questions. Try to get 75% or more!</p>
+                </div>
+                <h2 style="margin-bottom: 8px;">Your Quizzes</h2>
+                <p style="color: var(--text-light); margin-bottom: 20px;">Click any card to start.</p>
+                <div class="quiz-grid" id="quizGrid"></div>
+            </div>
+
+            <div id="quizInterface" class="hidden animate-in">
+                <div class="quiz-header">
+                    <div>
+                        <h2 id="quizTitle">Quiz Title</h2>
+                        <p id="quizDescription" style="color: var(--text-light); margin-top: 4px;">Description</p>
+                    </div>
+                    <div class="quiz-progress">
+                        <span id="questionCounter">1/5</span>
+                        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width: 20%"></div></div>
+                    </div>
+                </div>
+                <div id="questionContainer"></div>
+                <div class="flex justify-center mt-4">
+                    <button class="btn btn-secondary" onclick="app.exitQuiz()">Leave Quiz</button>
+                </div>
+            </div>
+
+            <div id="resultsSection" class="hidden animate-in">
+                <div class="card results-card">
+                    <div class="quiz-icon green" style="margin: 0 auto; width: 60px; height: 60px; font-size: 2rem;">&#127942;</div>
+                    <h2 style="margin-top: 16px;">Well Done!</h2>
+                    <div class="score-circle" id="scoreCircle" style="--score: 0;">
+                        <div><div class="score-text" id="scoreText">0%</div><div class="score-label">Your Score</div></div>
+                    </div>
+                    <div id="feedbackMessage" class="feedback-message"></div>
+                    <p id="resultsDetails" style="color: var(--text-light); margin-bottom: 24px;"></p>
+                    <div class="flex justify-center" style="gap: 12px;">
+                        <button class="btn btn-primary" onclick="app.retakeQuiz()">&#128260; Try Again</button>
+                        <button class="btn btn-secondary" onclick="app.backToQuizzes()">&#128218; All Quizzes</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="progressSection" class="hidden animate-in">
+                <h2 style="margin-bottom: 8px;">Your Progress</h2>
+                <p style="color: var(--text-light); margin-bottom: 24px;">See how you are doing.</p>
+                <div class="stats-grid" id="progressStats"></div>
+                <div class="card">
+                    <h3 style="margin-bottom: 16px;">&#128203; Quiz History</h3>
+                    <div id="progressHistory"></div>
+                </div>
+            </div>
+
+            <div id="coachSection" class="hidden animate-in">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <h2 style="margin-bottom: 4px;">Coach View <span class="coach-badge">&#128104;&#8205;&#127979; COACH</span></h2>
+                        <p style="color: var(--text-light);">See all student scores.</p>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="app.clearAllData()">&#128465; Clear All Data</button>
+                </div>
+                <div class="stats-grid" id="coachStats"></div>
+                <div class="card">
+                    <h3 style="margin-bottom: 16px;">&#128101; Student Rankings</h3>
+                    <div id="studentRankings"></div>
+                </div>
+                <div class="card" style="margin-top: 20px;">
+                    <h3 style="margin-bottom: 16px;">&#128202; Topic Scores</h3>
+                    <div id="topicAnalysis"></div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <script>
-        // ============================================
-        // FIREBASE CONFIGURATION
-        // ============================================
-        // Get your config from: Firebase Console → Project Settings → Your Apps
-        // Copy the config object and paste it below
-        // Remove this comment block once configured
-        
-        // Uncomment and fill in your config:
-        /*
-        const firebaseConfig = {
-            apiKey: "YOUR_API_KEY",
-            authDomain: "your-project.firebaseapp.com",
-            databaseURL: "https://your-project-default-rtdb.firebaseio.com",
-            projectId: "your-project",
-            storageBucket: "your-project.appspot.com",
-            messagingSenderId: "123456789",
-            appId: "1:123456789:web:abc123def456"
+<script>
+const app = {
+    currentUser: null,
+    currentQuiz: null,
+    currentQuestionIndex: 0,
+    userAnswers: [],
+    quizScores: {},
+
+    quizzes: [
+        {
+            id: 'scalar-vector',
+            title: 'Strong vs Weak Arguments',
+            description: 'Learn the difference between weak arguments and strong arguments that win debates.',
+            icon: '&#128208;', iconColor: 'blue', difficulty: 'Easy',
+            questions: [
+                {
+                    question: 'What is a STRONG argument in debate?',
+                    options: [
+                        'An argument that is loud and angry',
+                        'An argument that has a clear meaning AND shows big impact with proof',
+                        'An argument with many examples but no clear point',
+                        'An argument that is very long'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> A strong argument has two parts: (1) Clear meaning - you explain what you mean, and (2) Big impact - you show proof of how big the problem is. Weak arguments just say something is "bad" without explaining why or how much.'
+                },
+                {
+                    question: 'Which of these is a WEAK argument?',
+                    options: [
+                        'Social media hurts teens because its algorithms push unhealthy body images, causing anxiety and self-harm.',
+                        'Social media is bad. It wastes time. It has bad content.',
+                        'Gambling ads on jerseys are harmful because players and fans wear them, making gambling look normal to young people.',
+                        'Plastic bags should be banned because they kill 100,000 sea animals every year and take 500 years to break down.'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> "Social media is bad" is weak because it does not explain WHAT "bad" means, WHO is hurt, or HOW BIG the problem is. The other options all explain the meaning and show proof of impact.'
+                },
+                {
+                    question: 'In a "This House Believes That" motion, what is the main question?',
+                    options: [
+                        'What law should we make?',
+                        'Does this belief make society better or worse?',
+                        'Which party likes this idea?',
+                        'How much money will this cost?'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> "This House Believes That" is about a BELIEF, not a law. You must show if society is better or worse when people hold this belief. Beliefs change how people act, bring people together, and can lead to real change.'
+                },
+                {
+                    question: 'A debater says: "Uber is bad." What is missing?',
+                    options: [
+                        'More angry words',
+                        'A clear meaning of "bad" and proof of how many people are hurt',
+                        'A story about one bad ride',
+                        'A comparison to taxis'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> To make this strong, the debater must say what "bad" means (e.g. "Uber calls drivers contractors, so they get no sick pay or minimum wage") and show how many people are hurt (e.g. "5 million drivers lose benefits").'
+                },
+                {
+                    question: 'The "Triangle Case" for the gambling motion has three parts. Which one is NOT part of it?',
+                    options: [
+                        'Sports teams have power and trust from fans',
+                        'Gambling causes real harm like addiction and money loss',
+                        'Jerseys are special ads because fans wear them every day',
+                        'Sports teams make money from gambling sponsors'
+                    ],
+                    correct: 3,
+                    explanation: '<strong>Why this is right:</strong> The Triangle Case has three parts: (1) Teams have moral power, (2) Gambling causes harm, (3) Jerseys are powerful ads. "Teams make money" is an opposition point, NOT part of the proposition triangle.'
+                }
+            ]
+        },
+        {
+            id: 'motion-analysis',
+            title: 'How to Read a Motion',
+            description: 'Learn how to understand motions quickly and set up your case in 5 minutes.',
+            icon: '&#9889;', iconColor: 'purple', difficulty: 'Medium',
+            questions: [
+                {
+                    question: 'What type of motion is "This House Believes That" (THBT)?',
+                    options: [
+                        'A law motion - you must write the law',
+                        'A belief motion - you show if the belief helps or hurts society',
+                        'A comparison motion - you compare two things side by side',
+                        'An absolute motion - you must defend it 100% with no exceptions'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> THBT is about a BELIEF. You do not write laws. You show if the belief makes life better or worse. The steps are: Belief changes how people act &rarr; People unite &rarr; Change happens &rarr; Policy changes &rarr; Better or worse?'
+                },
+                {
+                    question: 'In "THW penalize sports teams whose fans do violent acts," who is "This House"?',
+                    options: [
+                        'The sports teams',
+                        'The violent fans',
+                        'Sporting boards like FIFA or SAFA',
+                        'The government'
+                    ],
+                    correct: 2,
+                    explanation: '<strong>Why this is right:</strong> "This House" is the group that CAN take action. Sporting boards (FIFA, SAFA) run sports and can punish teams. Knowing who "This House" is helps both sides build their case.'
+                },
+                {
+                    question: 'Why do we set CRITERIA in a debate?',
+                    options: [
+                        'To use big words and sound smart',
+                        'To tell the judge HOW we will win the debate',
+                        'To list every argument we might use',
+                        'To read the dictionary meaning of the motion'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> Criteria tell the judge: "Here is how we will prove we win." You say them early (after definitions). Use 2 or 3 clear criteria. Go back to them in every speech. Do not make a long list.'
+                },
+                {
+                    question: 'In a "THR" (This House Regrets) motion, what must Proposition show?',
+                    options: [
+                        'The idea was never tried',
+                        'The idea did not work as promised and caused more harm than good',
+                        'The opposition is completely wrong',
+                        'Another country does it better'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> "Regret" means something failed. Proposition must show: (1) The good things we expected did NOT happen, and (2) The bad things were worse than the good things. You can also suggest better options.'
+                },
+                {
+                    question: 'Which criteria are BEST for "THBT feminism has failed"?',
+                    options: [
+                        'History, Politics, Economics, Culture, Education',
+                        'Attitude equality (do people respect men and women equally?) and Opportunity equality (do men and women get the same chances?)',
+                        'Is feminism good? Should we support it?',
+                        'No criteria - just give examples of sexism'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> Good criteria are CLEAR and MEASURABLE. "Attitude equality" and "Opportunity equality" directly test if feminism reached its goals. A long list of 5 criteria is too much. Vague criteria like "Is it good?" do not help the judge.'
+                }
+            ]
+        },
+        {
+            id: 'good-samaritan',
+            title: 'Helping Others: The Law',
+            description: 'Learn about laws that protect people who help others, and laws that punish people who do not help.',
+            icon: '&#128737;', iconColor: 'green', difficulty: 'Hard',
+            questions: [
+                {
+                    question: 'What does a "Good Samaritan" law do?',
+                    options: [
+                        'Forces everyone to help in emergencies',
+                        'Protects people who CHOOSE to help from being sued',
+                        'Punishes people who walk past emergencies',
+                        'Pays money to people who help others'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> Good Samaritan laws say: "If you choose to help someone in an emergency, and you act reasonably, you cannot be sued if something goes wrong." This makes people less scared to help.'
+                },
+                {
+                    question: 'When we debate Good Samaritan laws, what is the MAIN clash?',
+                    options: [
+                        'Is helping people good?',
+                        'Freedom (I should not be forced to act) vs Responsibility (society needs us to help)',
+                        'Should doctors earn more money?',
+                        'What do different religions say about helping?'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> The big debate is: Should the government FORCE me to help? Or should I be free to choose? One side says "My body, my choice - do not force me." The other side says "If helping is easy and safe, we should save lives."'
+                },
+                {
+                    question: 'How is a "Bad Samaritan" law different from a Good Samaritan law?',
+                    options: [
+                        'It also protects helpers from being sued',
+                        'It makes it a CRIME to not help when you can do so safely',
+                        'It only applies to doctors and nurses',
+                        'It gives tax breaks to helpers'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> Bad Samaritan laws (also called "duty to rescue") say: "If someone is dying and you can help safely, you MUST help. If you do not help, you break the law." Good Samaritan laws only protect volunteers. Countries like France and Germany have Bad Samaritan laws.'
+                },
+                {
+                    question: 'Which argument BEST supports "THW make Bad Samaritan laws"?',
+                    options: [
+                        'People are selfish and need punishment.',
+                        'If helping is safe and easy, the government should save lives. Not helping when the cost is small and the benefit is a saved life is wrong.',
+                        'Doctors should work for free.',
+                        'Europe has these laws, so we should copy them.'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> This is a strong argument because it: (1) Sets a limit (helping must be safe), (2) Shows the government has a duty to protect life, and (3) Weighs small cost vs huge benefit (a life saved). It does not attack people - it uses logic.'
+                },
+                {
+                    question: 'What is the BEST opposition argument against Bad Samaritan laws?',
+                    options: [
+                        'People should not be forced to help.',
+                        'It is hard to prove what a bystander knew. These laws make people scared to go near emergencies. Forcing someone to use their body is worse than stopping them from hurting others.',
+                        'Good people will help anyway.',
+                        'The government should not make moral laws.'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> This gives THREE strong reasons: (1) Hard to prove guilt, (2) Scares people away from helping, (3) Forcing action violates freedom. It explains WHY forcing people is bad, not just saying "do not force me."'
+                }
+            ]
+        },
+        {
+            id: 'debate-mechanics',
+            title: 'How Debates Work',
+            description: 'Learn about speaker jobs, how to attack arguments, and how to win points in World Schools debate.',
+            icon: '&#9876;', iconColor: 'orange', difficulty: 'Medium',
+            questions: [
+                {
+                    question: 'In World Schools Debate, how much of your score is for Content?',
+                    options: ['20%', '40%', '60%', '80%'],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> The marks are: Style 40%, Strategy 20%, Content 40%. Content and Style are equally important. To get above 75 (a competitive score), you need strong arguments AND good speaking.'
+                },
+                {
+                    question: 'What is the job of the Opposition Whip (3rd speaker)?',
+                    options: [
+                        'To add new arguments',
+                        'To sum up the debate, show where the clash is, and prove opposition wins',
+                        'To insult the Prime Minister',
+                        'To show new evidence from after the debate started'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> The Whip CANNOT add new arguments. Their job is to: (1) Find the main points of clash (where we disagree), (2) Show why opposition wins each clash, (3) Weigh why our side matters more.'
+                },
+                {
+                    question: 'What is the best way to attack an opponent\'s argument?',
+                    options: [
+                        'Say "You are wrong" and move on',
+                        'Name their argument, explain the flaw, then show why your argument is better',
+                        'Ignore it and hope the judge forgets',
+                        'Use angry words to make them sound stupid'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> Strong rebuttal has 3 steps: (1) "You said X" - name the argument, (2) "This is wrong because..." - explain the flaw (no proof, no impact, bad comparison), (3) "Here is why we still win" - show your case survives.'
+                },
+                {
+                    question: 'What does "weighing" mean in debate?',
+                    options: [
+                        'Checking how heavy your paper is',
+                        'Explaining why your argument beats theirs using size, chance, time, or number of people affected',
+                        'Counting how many arguments each side has',
+                        'Seeing who speaks louder'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> Weighing tells the judge: "Our harm matters MORE than theirs." You can weigh by: Probability (how likely), Size (how big), Time (how soon), Reversibility (can we fix it?), and Scope (how many people).'
+                },
+                {
+                    question: 'In a belief motion (THBT), why must you show HOW the belief changes actions?',
+                    options: [
+                        'You do not need to - just say the belief',
+                        'Because a belief that does not change anything is just words. You must show: belief &rarr; actions &rarr; groups form &rarr; change happens &rarr; real impact',
+                        'To confuse the other team',
+                        'Because the judge counts the steps'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> Beliefs only matter if they CHANGE things. The chain is: Belief &rarr; People act differently &rarr; Groups unite &rarr; Pressure for change &rarr; Laws or policies change &rarr; Society is better or worse. Without this chain, your belief is just an opinion.'
+                }
+            ]
+        },
+        {
+            id: 'ethical-frameworks',
+            title: 'Right and Wrong in Debate',
+            description: 'Learn simple ways to decide if something is right or wrong in a debate.',
+            icon: '&#9878;', iconColor: 'red', difficulty: 'Hard',
+            questions: [
+                {
+                    question: 'What does utilitarianism mean?',
+                    options: [
+                        'Always respect rights, even if the result is bad',
+                        'Do what helps the MOST people the MOST',
+                        'Be a good person with strong character',
+                        'Follow religious rules'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> Utilitarianism asks: "What helps the most people?" It cares about RESULTS, not rules. If a choice helps 100 people and hurts 10, utilitarianism says it is good. This works well when you can count harms and benefits.'
+                },
+                {
+                    question: 'In the gambling ad motion, which view BEST supports the proposition?',
+                    options: [
+                        'People should be free to choose what they want',
+                        'Powerful groups (like sports teams) should NOT use their power to hurt weak groups (like young fans)',
+                        'Different cultures see gambling differently',
+                        'Everyone should only care about themselves'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> The proposition says: "Teams have power over fans. They should NOT use that power to push a dangerous product to people who trust them." This protects the weak from the strong - a strong moral argument.'
+                },
+                {
+                    question: 'What is the "veil of ignorance"? When is it useful?',
+                    options: [
+                        'Pretending you do not know the other team\'s arguments',
+                        'A thought game: design society without knowing if YOU will be rich or poor. Useful for fairness debates.',
+                        'Ignoring facts you do not like',
+                        'Refusing to answer hard questions'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> John Rawls invented this. You design society behind a "veil" where you do not know your own race, wealth, or health. This forces FAIR rules because you might end up as ANYONE. It is powerful for debates about inequality and fairness.'
+                },
+                {
+                    question: 'When should you use deontology (duty-based thinking) instead of utilitarianism?',
+                    options: [
+                        'Never - utilitarianism is always better',
+                        'When the motion is about RIGHTS that should NEVER be broken, even if breaking them would help many people',
+                        'Only in religious debates',
+                        'When you have no facts about results'
+                    ],
+                    correct: 1,
+                    explanation: '<strong>Why this is right:</strong> Deontology (Kant) says some rules are NEVER okay to break. For example: torture is wrong even if it saves lives. Free speech is a right even if some speech hurts feelings. Use this when the motion is about rights, not just results.'
+                },
+                {
+                    question: 'How can proposition use "social contract" in the Bad Samaritan debate?',
+                    options: [
+                        'Citizens accept some duties in exchange for state protection. A small duty to help (when safe) is fair payment for that protection.',
+                        'The government should never tell citizens what to do',
+                        'Only lawyers understand contracts',
+                        'All contracts must be signed on paper'
+                    ],
+                    correct: 0,
+                    explanation: '<strong>Why this is right:</strong> The social contract says: "The state protects you (police, hospitals, laws). In return, you accept small duties." If helping someone is safe and easy, it is a fair small duty in exchange for all the protection you receive.'
+                }
+            ]
+        }
+    ],
+
+    init() {
+        this.quizScores = JSON.parse(localStorage.getItem('debateQuizScores') || '{}');
+        this.checkExistingLogin();
+    },
+
+    login() {
+        const nameInput = document.getElementById('studentName');
+        const gradeInput = document.getElementById('studentGrade');
+        const name = nameInput.value.trim();
+        const grade = gradeInput.value;
+
+        if (!name) {
+            alert('Please type your name.');
+            nameInput.focus();
+            return;
+        }
+
+        this.currentUser = {
+            name: name,
+            grade: grade,
+            loginTime: new Date().toISOString()
         };
-        */
-        
-        // ============================================
-        
-        const quizData = [
-            {
-                question: "What is the primary goal of constructive feedback in debate?",
-                options: [
-                    "To criticize your opponent harshly",
-                    "To help the debater improve their argumentation and delivery",
-                    "To show superiority over other debaters",
-                    "To confuse judges about the debate"
-                ],
-                correct: 1,
-                explanation: "Constructive feedback aims to identify areas for improvement and help debaters strengthen their arguments and presentation skills."
-            },
-            {
-                question: "Which feedback technique is MOST effective for helping a debater improve?",
-                options: [
-                    "Generic praise without specific examples",
-                    "Specific, evidence-based observations with actionable suggestions",
-                    "Comparing the debater negatively to others",
-                    "Focusing only on what went wrong"
-                ],
-                correct: 1,
-                explanation: "Specific, actionable feedback helps debaters understand exactly what to work on and how to improve their performance."
-            },
-            {
-                question: "What does a 'feedback loop' mean in debate coaching?",
-                options: [
-                    "A circular argument in a debate",
-                    "A continuous process of practice, feedback, and improvement",
-                    "Repeating the same feedback multiple times",
-                    "Looping audio recordings of debates"
-                ],
-                correct: 1,
-                explanation: "A feedback loop is a cycle where debaters practice, receive feedback, adjust their approach, and practice again—creating continuous improvement."
-            },
-            {
-                question: "When should feedback be delivered to maximize its impact?",
-                options: [
-                    "As far in the future as possible",
-                    "Only once a month",
-                    "As soon as possible after the debate, while it's fresh",
-                    "Only in written form, never verbally"
-                ],
-                correct: 2,
-                explanation: "Timely feedback is most effective because the debater can still remember their performance and process the information while it's relevant."
-            },
-            {
-                question: "Which of the following is an example of NON-CONSTRUCTIVE feedback?",
-                options: [
-                    "You need to speak more clearly in the constructive speeches",
-                    "Your case structure was disorganized",
-                    "You're just not good at debate",
-                    "Consider adding more evidence to support your claims"
-                ],
-                correct: 2,
-                explanation: "Non-constructive feedback is vague, personal, and doesn't offer specific areas for improvement. Constructive feedback should be specific and actionable."
-            },
-            {
-                question: "How should a coach balance positive and negative feedback?",
-                options: [
-                    "Deliver only negative feedback so debaters know what's wrong",
-                    "Deliver only positive feedback to boost confidence",
-                    "Use a mix: acknowledge strengths, identify areas to improve, and suggest strategies",
-                    "Avoid giving any feedback at all"
-                ],
-                correct: 2,
-                explanation: "The most effective feedback acknowledges what the debater did well, identifies areas for improvement, and provides concrete suggestions for growth."
-            },
-            {
-                question: "What is the purpose of video review in debate coaching feedback?",
-                options: [
-                    "To embarrass the debater",
-                    "To allow debaters to see themselves and self-identify improvement areas",
-                    "To replace written feedback",
-                    "To punish poor performance"
-                ],
-                correct: 1,
-                explanation: "Video review enables debaters to observe their own performance objectively, recognize their strengths and weaknesses, and develop better self-awareness."
-            },
-            {
-                question: "How can debaters best use feedback to improve their next debate?",
-                options: [
-                    "Ignore it and focus on different strategies",
-                    "Listen to it but don't change anything",
-                    "Integrate specific feedback into practice routines and adjust their approach",
-                    "Only use positive feedback and discard negative feedback"
-                ],
-                correct: 2,
-                explanation: "Debaters should actively incorporate feedback into their preparation by practicing the suggested changes and monitoring their progress."
-            },
-            {
-                question: "What is a key element of a productive feedback session?",
-                options: [
-                    "The coach should do all the talking",
-                    "Two-way conversation where the debater can ask questions and discuss",
-                    "Feedback should only be written, not discussed",
-                    "Feedback should focus solely on statistics"
-                ],
-                correct: 1,
-                explanation: "Productive feedback sessions include dialogue where debaters can ask questions, clarify points, and collaborate with the coach on improvement strategies."
-            },
-            {
-                question: "Which statement best describes the 'growth mindset' in debate feedback?",
-                options: [
-                    "Debaters are either naturally talented or they're not",
-                    "Skills are fixed and cannot be improved through practice",
-                    "Debaters can develop and improve skills through effort, practice, and feedback",
-                    "Feedback is unnecessary because ability is unchangeable"
-                ],
-                correct: 2,
-                explanation: "A growth mindset recognizes that debaters can continuously improve through deliberate practice and constructive feedback, not that talent is innate."
-            }
-        ];
 
-        let currentQuestion = 0;
-        let score = 0;
-        let answers = new Array(quizData.length).fill(null);
+        localStorage.setItem('debateCurrentUser', JSON.stringify(this.currentUser));
 
-        function loadQuestion() {
-            const question = quizData[currentQuestion];
-            const container = document.getElementById('questionContainer');
+        document.getElementById('currentUser').textContent = name + (grade ? ' (Grade ' + grade + ')' : '');
+        document.getElementById('loginSection').classList.add('hidden');
+        document.getElementById('mainContent').classList.remove('hidden');
+        document.getElementById('mainNav').style.display = 'flex';
 
-            let html = `
-                <div class="question-number">Question ${currentQuestion + 1} of ${quizData.length}</div>
-                <div class="question-text">${question.question}</div>
-                <div class="options">
-            `;
+        this.renderQuizGrid();
+    },
 
-            question.options.forEach((option, index) => {
-                const isSelected = answers[currentQuestion] === index;
-                html += `
-                    <div class="option ${isSelected ? 'selected' : ''}" onclick="selectOption(${index})">
-                        <input type="radio" id="option${index}" name="option" value="${index}" ${isSelected ? 'checked' : ''}>
-                        <label for="option${index}">${option}</label>
-                    </div>
-                `;
-            });
-
-            html += `</div>`;
-            container.innerHTML = html;
-
-            updateProgress();
-            updateButtons();
-        }
-
-        function selectOption(index) {
-            answers[currentQuestion] = index;
-            loadQuestion();
-        }
-
-        function nextQuestion() {
-            if (answers[currentQuestion] === null) {
-                alert('Please select an answer');
-                return;
-            }
-
-            if (currentQuestion < quizData.length - 1) {
-                currentQuestion++;
-                loadQuestion();
-            } else {
-                showResults();
-            }
-        }
-
-        function previousQuestion() {
-            if (currentQuestion > 0) {
-                currentQuestion--;
-                loadQuestion();
-            }
-        }
-
-        function updateProgress() {
-            const progress = ((currentQuestion + 1) / quizData.length) * 100;
-            document.querySelector('.progress-fill').style.width = progress + '%';
-        }
-
-        function updateButtons() {
-            const prevBtn = document.getElementById('prevBtn');
-            const nextBtn = document.getElementById('nextBtn');
-
-            prevBtn.classList.toggle('hidden', currentQuestion === 0);
-            nextBtn.textContent = currentQuestion === quizData.length - 1 ? 'Finish' : 'Next →';
-        }
-
-        function showResults() {
-            const results = document.getElementById('results');
-            const buttons = document.getElementById('buttons');
-            const questionContainer = document.getElementById('questionContainer');
-
-            score = 0;
-            for (let i = 0; i < quizData.length; i++) {
-                if (answers[i] === quizData[i].correct) {
-                    score++;
-                }
-            }
-
-            const percentage = Math.round((score / quizData.length) * 100);
-            document.getElementById('scoreCircle').textContent = percentage + '%';
-
-            let message = '';
-            if (percentage === 100) {
-                message = '🏆 Perfect Score! You mastered feedback principles!';
-            } else if (percentage >= 80) {
-                message = '⭐ Excellent work! You have a strong grasp of debate feedback.';
-            } else if (percentage >= 60) {
-                message = '✅ Good job! Keep practicing to solidify your knowledge.';
-            } else {
-                message = '📚 Keep learning! Review the concepts and try again.';
-            }
-
-            document.getElementById('resultMessage').textContent = message;
-            document.getElementById('resultMessage').textContent += `\n\nYou got ${score} out of ${quizData.length} questions correct.`;
-
-            results.classList.add('show');
-            questionContainer.classList.add('hidden');
-            buttons.classList.add('hidden');
-        }
-
-        function restartQuiz() {
-            currentQuestion = 0;
-            score = 0;
-            answers = new Array(quizData.length).fill(null);
-            document.getElementById('results').classList.remove('show');
-            document.getElementById('questionContainer').classList.remove('hidden');
-            document.getElementById('buttons').classList.remove('hidden');
-            loadQuestion();
-        }
-
-        // Initialize Firebase
-        let db;
-        let studentName = '';
-
-        async function initializeFirebase() {
-            // Configuration will be set by user - see setup instructions
-            if (typeof firebaseConfig !== 'undefined') {
-                firebase.initializeApp(firebaseConfig);
-                db = firebase.database();
-            }
-        }
-
-        async function saveResults(finalScore, percentage) {
-            if (!db) {
-                console.log('Firebase not configured. Results not saved.');
-                return;
-            }
-
-            const timestamp = new Date().toISOString();
-            const resultsRef = db.ref('quiz_results/' + Date.now());
-            
+    checkExistingLogin() {
+        const saved = localStorage.getItem('debateCurrentUser');
+        if (saved) {
             try {
-                await resultsRef.set({
-                    name: studentName || 'Anonymous',
-                    score: finalScore,
-                    percentage: percentage,
-                    total_questions: quizData.length,
-                    timestamp: timestamp,
-                    answers: answers
-                });
-                console.log('Results saved successfully');
-            } catch (error) {
-                console.error('Error saving results:', error);
+                this.currentUser = JSON.parse(saved);
+                document.getElementById('currentUser').textContent = this.currentUser.name + (this.currentUser.grade ? ' (Grade ' + this.currentUser.grade + ')' : '');
+                document.getElementById('loginSection').classList.add('hidden');
+                document.getElementById('mainContent').classList.remove('hidden');
+                document.getElementById('mainNav').style.display = 'flex';
+                this.renderQuizGrid();
+            } catch (e) {
+                localStorage.removeItem('debateCurrentUser');
             }
         }
+    },
 
-        // Modified showResults to save to Firebase
-        function showResults() {
-            const results = document.getElementById('results');
-            const buttons = document.getElementById('buttons');
-            const questionContainer = document.getElementById('questionContainer');
+    showSection(section, btn) {
+        document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+        if (btn) btn.classList.add('active');
 
-            score = 0;
-            for (let i = 0; i < quizData.length; i++) {
-                if (answers[i] === quizData[i].correct) {
-                    score++;
-                }
-            }
+        document.getElementById('quizzesSection').classList.add('hidden');
+        document.getElementById('quizInterface').classList.add('hidden');
+        document.getElementById('resultsSection').classList.add('hidden');
+        document.getElementById('progressSection').classList.add('hidden');
+        document.getElementById('coachSection').classList.add('hidden');
 
-            const percentage = Math.round((score / quizData.length) * 100);
-            document.getElementById('scoreCircle').textContent = percentage + '%';
-
-            let message = '';
-            if (percentage === 100) {
-                message = '🏆 Perfect Score! You mastered feedback principles!';
-            } else if (percentage >= 80) {
-                message = '⭐ Excellent work! You have a strong grasp of debate feedback.';
-            } else if (percentage >= 60) {
-                message = '✅ Good job! Keep practicing to solidify your knowledge.';
-            } else {
-                message = '📚 Keep learning! Review the concepts and try again.';
-            }
-
-            document.getElementById('resultMessage').textContent = message;
-            document.getElementById('resultMessage').textContent += `\n\nYou got ${score} out of ${quizData.length} questions correct.`;
-
-            // Save results to Firebase
-            saveResults(score, percentage);
-
-            results.classList.add('show');
-            questionContainer.classList.add('hidden');
-            buttons.classList.add('hidden');
+        if (section === 'quizzes') {
+            document.getElementById('quizzesSection').classList.remove('hidden');
+            this.renderQuizGrid();
+        } else if (section === 'progress') {
+            document.getElementById('progressSection').classList.remove('hidden');
+            this.renderProgress();
+        } else if (section === 'coach') {
+            document.getElementById('coachSection').classList.remove('hidden');
+            this.renderCoachDashboard();
         }
+    },
 
-        // Prompt for student name at start
-        function promptStudentName() {
-            const name = prompt('What is your name? (This will be recorded with your score)', '');
-            if (name) {
-                studentName = name;
-            }
-        }
+    renderQuizGrid() {
+        const grid = document.getElementById('quizGrid');
+        grid.innerHTML = '';
+        const userScores = this.quizScores[this.currentUser.name] || {};
 
-        // Initialize
-        window.addEventListener('load', () => {
-            initializeFirebase();
-            promptStudentName();
-            loadQuestion();
+        this.quizzes.forEach(quiz => {
+            const score = userScores[quiz.id];
+            const isCompleted = score !== undefined;
+
+            const card = document.createElement('div');
+            card.className = 'quiz-card ' + (isCompleted ? 'completed' : '');
+            card.onclick = () => this.startQuiz(quiz.id);
+
+            card.innerHTML = 
+                '<div class="quiz-icon ' + quiz.iconColor + '">' + quiz.icon + '</div>' +
+                '<h3>' + quiz.title + '</h3>' +
+                '<p>' + quiz.description + '</p>' +
+                '<div class="quiz-meta">' +
+                    '<span>' + quiz.difficulty + ' &middot; ' + quiz.questions.length + ' questions</span>' +
+                    (isCompleted ? '<span class="quiz-score">' + score + '%</span>' : '<span>&blacktriangleright; Start</span>') +
+                '</div>';
+
+            grid.appendChild(card);
         });
-    </script>
+    },
+
+    startQuiz(quizId) {
+        this.currentQuiz = this.quizzes.find(q => q.id === quizId);
+        this.currentQuestionIndex = 0;
+        this.userAnswers = [];
+
+        document.getElementById('quizzesSection').classList.add('hidden');
+        document.getElementById('quizInterface').classList.remove('hidden');
+        document.getElementById('quizTitle').textContent = this.currentQuiz.title;
+        document.getElementById('quizDescription').textContent = this.currentQuiz.description;
+
+        this.renderQuestion();
+    },
+
+    renderQuestion() {
+        const question = this.currentQuiz.questions[this.currentQuestionIndex];
+        const container = document.getElementById('questionContainer');
+
+        document.getElementById('questionCounter').textContent = 
+            (this.currentQuestionIndex + 1) + '/' + this.currentQuiz.questions.length;
+        document.getElementById('progressFill').style.width = 
+            (((this.currentQuestionIndex + 1) / this.currentQuiz.questions.length) * 100) + '%';
+
+        let optionsHtml = '';
+        question.options.forEach((option, index) => {
+            optionsHtml += 
+                '<div class="option" onclick="app.selectOption(' + index + ')">' +
+                    '<div class="option-letter">' + String.fromCharCode(65 + index) + '</div>' +
+                    '<div class="option-text">' + option + '</div>' +
+                '</div>';
+        });
+
+        container.innerHTML = 
+            '<div class="question-card">' +
+                '<span class="question-number">Question ' + (this.currentQuestionIndex + 1) + '</span>' +
+                '<div class="question-text">' + question.question + '</div>' +
+                '<div class="options-list">' + optionsHtml + '</div>' +
+                '<div class="explanation" id="explanation"></div>' +
+                '<div class="flex justify-center mt-4" id="actionButtons" style="display: none;">' +
+                    '<button class="btn btn-primary" onclick="app.nextQuestion()">' +
+                        (this.currentQuestionIndex < this.currentQuiz.questions.length - 1 ? 'Next Question &rarr;' : 'Finish Quiz') +
+                    '</button>' +
+                '</div>' +
+            '</div>';
+    },
+
+    selectOption(index) {
+        if (this.userAnswers[this.currentQuestionIndex] !== undefined) return;
+
+        this.userAnswers[this.currentQuestionIndex] = index;
+        const question = this.currentQuiz.questions[this.currentQuestionIndex];
+        const options = document.querySelectorAll('.option');
+
+        options.forEach((opt, i) => {
+            opt.onclick = null;
+            opt.style.cursor = 'default';
+            if (i === question.correct) {
+                opt.classList.add('correct');
+            } else if (i === index && i !== question.correct) {
+                opt.classList.add('incorrect');
+            }
+        });
+
+        const explanation = document.getElementById('explanation');
+        explanation.innerHTML = 
+            '<h4>' + (index === question.correct ? '&#9989; Correct!' : '&#10060; Incorrect') + '</h4>' +
+            '<p>' + question.explanation + '</p>';
+        explanation.classList.add('show');
+
+        document.getElementById('actionButtons').style.display = 'flex';
+    },
+
+    nextQuestion() {
+        if (this.currentQuestionIndex < this.currentQuiz.questions.length - 1) {
+            this.currentQuestionIndex++;
+            this.renderQuestion();
+        } else {
+            this.finishQuiz();
+        }
+    },
+
+    finishQuiz() {
+        let correct = 0;
+        this.userAnswers.forEach((answer, i) => {
+            if (answer === this.currentQuiz.questions[i].correct) correct++;
+        });
+
+        const score = Math.round((correct / this.currentQuiz.questions.length) * 100);
+
+        if (!this.quizScores[this.currentUser.name]) this.quizScores[this.currentUser.name] = {};
+        const prevScore = this.quizScores[this.currentUser.name][this.currentQuiz.id];
+        if (prevScore === undefined || score > prevScore) {
+            this.quizScores[this.currentUser.name][this.currentQuiz.id] = score;
+        }
+        localStorage.setItem('debateQuizScores', JSON.stringify(this.quizScores));
+
+        document.getElementById('quizInterface').classList.add('hidden');
+        document.getElementById('resultsSection').classList.remove('hidden');
+
+        document.getElementById('scoreCircle').style.setProperty('--score', score);
+        document.getElementById('scoreText').textContent = score + '%';
+        document.getElementById('resultsDetails').textContent = 
+            'You got ' + correct + ' out of ' + this.currentQuiz.questions.length + ' questions correct.';
+
+        const feedback = document.getElementById('feedbackMessage');
+        if (score >= 80) {
+            feedback.className = 'feedback-message feedback-excellent';
+            feedback.textContent = '&#127775; Outstanding! You have mastered this topic!';
+        } else if (score >= 60) {
+            feedback.className = 'feedback-message feedback-good';
+            feedback.textContent = '&#128077; Good work! Keep practicing to reach mastery.';
+        } else {
+            feedback.className = 'feedback-message feedback-needs-work';
+            feedback.textContent = '&#128218; Keep studying! Review the explanations and try again.';
+        }
+    },
+
+    retakeQuiz() {
+        this.startQuiz(this.currentQuiz.id);
+    },
+
+    backToQuizzes() {
+        document.getElementById('resultsSection').classList.add('hidden');
+        document.getElementById('quizzesSection').classList.remove('hidden');
+        this.renderQuizGrid();
+    },
+
+    exitQuiz() {
+        if (confirm('Are you sure you want to leave? Your progress on this try will be lost.')) {
+            document.getElementById('quizInterface').classList.add('hidden');
+            document.getElementById('quizzesSection').classList.remove('hidden');
+            this.renderQuizGrid();
+        }
+    },
+
+    renderProgress() {
+        const userScores = this.quizScores[this.currentUser.name] || {};
+        const completed = Object.keys(userScores).length;
+        const total = this.quizzes.length;
+
+        let sum = 0;
+        Object.values(userScores).forEach(s => sum += s);
+        const avg = completed > 0 ? Math.round(sum / completed) : 0;
+
+        let bestTopic = 'None yet';
+        let bestScore = -1;
+        Object.entries(userScores).forEach(([id, score]) => {
+            if (score > bestScore) {
+                bestScore = score;
+                const quiz = this.quizzes.find(q => q.id === id);
+                bestTopic = quiz ? quiz.title : id;
+            }
+        });
+
+        document.getElementById('progressStats').innerHTML = 
+            '<div class="stat-card"><div class="stat-value">' + completed + '/' + total + '</div><div class="stat-label">Quizzes Done</div></div>' +
+            '<div class="stat-card"><div class="stat-value">' + avg + '%</div><div class="stat-label">Average Score</div></div>' +
+            '<div class="stat-card"><div class="stat-value">' + (bestScore > -1 ? bestScore + '%' : '-') + '</div><div class="stat-label">Best Score</div></div>' +
+            '<div class="stat-card"><div class="stat-value">' + bestTopic + '</div><div class="stat-label">Best Topic</div></div>';
+
+        const history = document.getElementById('progressHistory');
+        if (completed === 0) {
+            history.innerHTML = '<p style="color: var(--text-light); text-align: center;">No quizzes done yet. Start learning!</p>';
+        } else {
+            history.innerHTML = '';
+            this.quizzes.forEach(quiz => {
+                const score = userScores[quiz.id];
+                if (score !== undefined) {
+                    const div = document.createElement('div');
+                    div.className = 'detail-quiz';
+                    const color = score >= 75 ? 'var(--success)' : score >= 60 ? 'var(--accent-dark)' : 'var(--danger)';
+                    div.innerHTML = '<span>' + quiz.icon + ' ' + quiz.title + '</span><span style="font-weight: 700; color: ' + color + ';">' + score + '%</span>';
+                    history.appendChild(div);
+                }
+            });
+        }
+    },
+
+    renderCoachDashboard() {
+        const allScores = this.quizScores;
+        const students = Object.keys(allScores);
+        const totalQuizzes = this.quizzes.length;
+
+        let totalAttempts = 0, totalScore = 0, highestScore = 0, topStudent = '-';
+        students.forEach(student => {
+            const scores = allScores[student];
+            Object.entries(scores).forEach(([quizId, score]) => {
+                totalAttempts++;
+                totalScore += score;
+                if (score > highestScore) { highestScore = score; topStudent = student; }
+            });
+        });
+
+        const globalAvg = totalAttempts > 0 ? Math.round(totalScore / totalAttempts) : 0;
+
+        document.getElementById('coachStats').innerHTML = 
+            '<div class="stat-card"><div class="stat-value">' + students.length + '</div><div class="stat-label">Students</div></div>' +
+            '<div class="stat-card"><div class="stat-value">' + totalAttempts + '</div><div class="stat-label">Total Tries</div></div>' +
+            '<div class="stat-card"><div class="stat-value">' + globalAvg + '%</div><div class="stat-label">Class Average</div></div>' +
+            '<div class="stat-card"><div class="stat-value">' + highestScore + '%</div><div class="stat-label">Top Score</div></div>';
+
+        const rankings = document.getElementById('studentRankings');
+        if (students.length === 0) {
+            rankings.innerHTML = '<p style="color: var(--text-light); text-align: center;">No student data yet.</p>';
+        } else {
+            const studentAvgs = students.map(student => {
+                const scores = allScores[student];
+                const vals = Object.values(scores);
+                const avg = Math.round(vals.reduce((a,b) => a+b, 0) / vals.length);
+                const completed = vals.length;
+                return { name: student, avg: avg, completed: completed, scores: scores };
+            }).sort((a,b) => b.avg - a.avg);
+
+            rankings.innerHTML = '';
+            studentAvgs.forEach((student, idx) => {
+                const div = document.createElement('div');
+                div.className = 'student-item';
+                div.style.cursor = 'pointer';
+                div.onclick = function() { app.toggleStudentDetail(student.name); };
+
+                const medal = idx === 0 ? '&#129351;' : idx === 1 ? '&#129352;' : idx === 2 ? '&#129353;' : (idx+1) + '.';
+
+                div.innerHTML = 
+                    '<div class="student-info"><h4>' + medal + ' ' + student.name + '</h4><span>' + student.completed + ' of ' + totalQuizzes + ' quizzes done</span></div>' +
+                    '<div class="student-score">' + student.avg + '%</div>';
+                rankings.appendChild(div);
+
+                const detail = document.createElement('div');
+                detail.className = 'student-detail';
+                detail.id = 'detail-' + student.name.replace(/\s+/g, '-');
+                detail.innerHTML = Object.entries(student.scores).map(([id, score]) => {
+                    const quiz = this.quizzes.find(q => q.id === id);
+                    const color = score >= 75 ? 'var(--success)' : score >= 60 ? 'var(--accent-dark)' : 'var(--danger)';
+                    return '<div class="detail-quiz"><span>' + (quiz ? quiz.icon : '') + ' ' + (quiz ? quiz.title : id) + '</span><span style="font-weight: 600; color: ' + color + ';">' + score + '%</span></div>';
+                }).join('');
+                rankings.appendChild(detail);
+            });
+        }
+
+        const topicAnalysis = document.getElementById('topicAnalysis');
+        const topicStats = {};
+        this.quizzes.forEach(q => topicStats[q.id] = { total: 0, count: 0, title: q.title });
+        students.forEach(student => {
+            Object.entries(allScores[student]).forEach(([quizId, score]) => {
+                if (topicStats[quizId]) { topicStats[quizId].total += score; topicStats[quizId].count++; }
+            });
+        });
+
+        topicAnalysis.innerHTML = Object.values(topicStats).map(stat => {
+            const avg = stat.count > 0 ? Math.round(stat.total / stat.count) : 0;
+            const color = avg >= 75 ? 'var(--success)' : avg >= 60 ? 'var(--accent)' : 'var(--danger)';
+            return '<div style="margin-bottom: 16px;"><div style="display: flex; justify-content: space-between; margin-bottom: 6px;"><span style="font-weight: 600;">' + stat.title + '</span><span style="font-weight: 700; color: ' + color + ';">' + avg + '% avg (' + stat.count + ' tries)</span></div><div style="width: 100%; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden;"><div style="width: ' + avg + '%; height: 100%; background: ' + color + '; border-radius: 4px; transition: width 0.5s;"></div></div></div>';
+        }).join('');
+    },
+
+    toggleStudentDetail(name) {
+        const detail = document.getElementById('detail-' + name.replace(/\s+/g, '-'));
+        if (detail) detail.classList.toggle('show');
+    },
+
+    clearAllData() {
+        if (confirm('WARNING: This will delete ALL student data. Are you sure?')) {
+            localStorage.removeItem('debateQuizScores');
+            localStorage.removeItem('debateCurrentUser');
+            this.quizScores = {};
+            this.currentUser = null;
+            alert('All data cleared.');
+            location.reload();
+        }
+    }
+};
+
+window.addEventListener('DOMContentLoaded', function() {
+    app.init();
+});
+</script>
 </body>
 </html>
